@@ -35,6 +35,79 @@ export const answer = 20 * 2
   })
 })
 
+describe('evalExtractedModule (async target results)', () => {
+  it('awaits a delayed Promise target result', async () => {
+    const dir = tmpDir()
+    const entry = join(dir, 'entry.js')
+    const code = `// @preeval
+export const answer = (() => {
+  const { promise, resolve } = Promise.withResolvers()
+  queueMicrotask(() => resolve(42))
+  return promise
+})()
+`
+    writeFileSync(entry, code)
+    const plan = analyzePreevalModule(code, entry)!
+
+    const values = await evalExtractedModule(entry, plan)
+
+    expect(values.get('answer')).toBe(42)
+  })
+
+  it('awaits a custom thenable target result', async () => {
+    const dir = tmpDir()
+    const entry = join(dir, 'entry.js')
+    const code = `// @preeval
+export const answer = {
+  then(resolve) {
+    resolve({ ok: true, list: [1, 2] })
+  },
+}
+`
+    writeFileSync(entry, code)
+    const plan = analyzePreevalModule(code, entry)!
+
+    const values = await evalExtractedModule(entry, plan)
+
+    expect(values.get('answer')).toEqual({ ok: true, list: [1, 2] })
+  })
+
+  it('propagates a rejected Promise target result', async () => {
+    const dir = tmpDir()
+    const entry = join(dir, 'entry.js')
+    const code = `// @preeval
+export const answer = (() => {
+  const { promise, reject } = Promise.withResolvers()
+  queueMicrotask(() => reject(new Error('async boom')))
+  return promise
+})()
+`
+    writeFileSync(entry, code)
+    const plan = analyzePreevalModule(code, entry)!
+
+    await expect(evalExtractedModule(entry, plan)).rejects.toThrow(/async boom/)
+  })
+
+  it('awaits multiple target results in order', async () => {
+    const dir = tmpDir()
+    const entry = join(dir, 'entry.js')
+    const code = `// @preeval
+export const first = Promise.resolve(1)
+// @preeval
+export const second = Promise.resolve(2)
+`
+    writeFileSync(entry, code)
+    const plan = analyzePreevalModule(code, entry)!
+
+    const values = await evalExtractedModule(entry, plan)
+
+    expect([...values]).toEqual([
+      ['first', 1],
+      ['second', 2],
+    ])
+  })
+})
+
 describe('evalExtractedModule (default runtime)', () => {
   it('evaluates TS natively when Bun is present', async () => {
     if (typeof (globalThis as { Bun?: unknown }).Bun === 'undefined') {

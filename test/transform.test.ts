@@ -808,7 +808,7 @@ export const output = compile('ok')
     expect(warns).toEqual([])
   })
 
-  it('rejects Promise results without awaiting them', async () => {
+  it('awaits Promise results from async evaluators', async () => {
     const dir = tmpDir()
     writeFileSync(join(dir, 'helper.js'), `export const named = async () => 42\n`)
     const entry = join(dir, 'entry.js')
@@ -825,9 +825,10 @@ export const output = named()
       ctx,
     )
 
-    expect(res).toBeNull()
-    expect(warns).toHaveLength(1)
-    expect(warns[0]).toMatch(/Promise\/thenable/)
+    expect(res).not.toBeNull()
+    expect(res!.code).toContain('export const output = 42')
+    expect(res!.code).not.toContain("from './helper.js'")
+    expect(warns).toEqual([])
   })
 
   it('isolates call and serialization failures', async () => {
@@ -1428,5 +1429,58 @@ export const value = outer(inner\`x\`)
     expect(res!.code).toContain('export const value = "1x:2"')
     expect(res!.code).not.toContain('helper.js')
     expect(warns).toEqual([])
+  })
+
+  it('awaits async evaluator results and emits the resolved JSON literal', async () => {
+    const dir = tmpDir()
+    writeFileSync(
+      join(dir, 'helper.js'),
+      `export const named = (x) => Promise.resolve({ doubled: x * 2 })
+`,
+    )
+    const entry = join(dir, 'entry.js')
+    const code = `import { named } from './helper.js'
+export const value = named(21)
+`
+    writeFileSync(entry, code)
+    const { ctx, warns } = makeCtx()
+
+    const res = await transformPreeval(
+      code,
+      entry,
+      { rules: [{ match: { from: './helper.js', import: 'named' } }] },
+      ctx,
+    )
+
+    expect(res).not.toBeNull()
+    expect(res!.code).toContain('export const value = {"doubled":42}')
+    expect(res!.code).not.toContain("from './helper.js'")
+    expect(warns).toEqual([])
+  })
+
+  it('warn policy: a rejected async evaluator preserves the call and warns', async () => {
+    const dir = tmpDir()
+    writeFileSync(
+      join(dir, 'helper.js'),
+      `export const named = () => Promise.reject(new Error('async boom'))
+`,
+    )
+    const entry = join(dir, 'entry.js')
+    const code = `import { named } from './helper.js'
+export const value = named()
+`
+    writeFileSync(entry, code)
+    const { ctx, warns } = makeCtx()
+
+    const res = await transformPreeval(
+      code,
+      entry,
+      { rules: [{ match: { from: './helper.js', import: 'named' } }] },
+      ctx,
+    )
+
+    expect(res).toBeNull()
+    expect(warns).toHaveLength(1)
+    expect(warns[0]).toMatch(/async boom/)
   })
 })

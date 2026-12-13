@@ -58,32 +58,27 @@ export async function evalExtractedModule(
         { cause },
       )
     }
-    return readTargetValues(ns, plan.targets)
+    return await readTargetValues(ns, plan.targets)
   } finally {
     rmSync(tmp, { force: true })
   }
 }
 
-function isThenable(value: unknown): boolean {
-  return (
-    ((typeof value === 'object' && value !== null) || typeof value === 'function') &&
-    typeof (value as { then?: unknown }).then === 'function'
-  )
-}
-
-export function readTargetValues(
+/**
+ * Read each target's value off the evaluated namespace.
+ *
+ * Promise and thenable results are awaited during the author-side build, in
+ * target order, so evaluation order and rejection timing stay deterministic.
+ * Nested promises inside a resolved value are not awaited and remain outside
+ * the JSON-superset domain. A rejected result propagates to the caller.
+ */
+export async function readTargetValues(
   ns: Record<string, unknown>,
   targets: PreevalTarget[],
-): Map<string, unknown> {
+): Promise<Map<string, unknown>> {
   const values = new Map<string, unknown>()
   for (const target of targets) {
-    const value = ns[target.evalExportName]
-    if (isThenable(value)) {
-      throw new Error(
-        `preeval: target "${target.name}" returned a Promise/thenable; asynchronous results are not supported`,
-      )
-    }
-    values.set(target.name, value)
+    values.set(target.name, await ns[target.evalExportName])
   }
   return values
 }
