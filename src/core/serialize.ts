@@ -8,8 +8,6 @@
  * circular structures — is rejected.
  */
 
-type JsonContainer = Record<string, unknown> | unknown[]
-
 function check(value: unknown, stack: WeakSet<object>): boolean {
   if (value === null) return true
   const t = typeof value

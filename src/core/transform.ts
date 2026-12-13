@@ -9,7 +9,6 @@ import {
   findMarkedPreevalTargets,
   planAutomaticImportCleanup,
   type AutomaticCallTarget,
-  type EvaluationPlan,
   type SourceRange,
 } from './analyze'
 import { evalExtractedModule } from './eval'
@@ -171,10 +170,6 @@ function automaticEvaluationOrder(targets: readonly AutomaticCallTarget[]): Auto
   return ordered
 }
 
-async function evaluatePlan(file: string, plan: EvaluationPlan): Promise<Map<string, unknown>> {
-  return evalExtractedModule(file, plan)
-}
-
 /**
  * Pre-evaluate configured imported calls in macro order, then marked bindings,
  * and apply one non-overlapping rewrite set to the original source.
@@ -232,7 +227,7 @@ export async function transformPreeval(
 
     let values: Map<string, unknown>
     try {
-      values = await evaluatePlan(file, plan)
+      values = await evalExtractedModule(file, plan)
     } catch (cause) {
       const msg = `[preeval] ${file}:${target.line}:${target.column + 1} ${label} failed: ${reasonOf(cause)}`
       reportFailure(policy, msg, ctx, cause)
@@ -299,7 +294,7 @@ export async function transformPreeval(
   if (markedPlan && markedPlan.targets.length > 0) {
     let values: Map<string, unknown> | null = null
     try {
-      values = await evaluatePlan(file, markedPlan)
+      values = await evalExtractedModule(file, markedPlan)
     } catch (cause) {
       const msg = `[preeval] ${reasonOf(cause)}`
       reportFailure(globalPolicy, msg, ctx, cause)
