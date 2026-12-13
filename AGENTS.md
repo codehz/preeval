@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-`@codehz/preeval` is an **author-side publish-build plugin** that pre-evaluates configured direct calls and tagged templates of statically imported ESM functions plus `// @preeval`-marked top-level `const`s. It evaluates same-file stable dependency closures and rewrites successful targets to JSON-superset literals. Consumers get plain data without installing this package.
+`@codehz/preeval` is an **author-side publish-build plugin** that pre-evaluates configured direct calls and tagged templates of statically imported ESM functions plus `// @preeval`-marked top-level `const`s. It evaluates same-file stable dependency closures and rewrites successful targets to JavaScript expressions that reconstruct supported values. Consumers get plain data without installing this package.
 
 - Package: `@codehz/preeval` (ESM-only, MIT)
 - Hosts: Vite (library mode), Rollup, Rolldown, esbuild, Bun.build via unplugin
@@ -30,7 +30,7 @@ bundler (vite|rollup|rolldown|esbuild|bun)
 | Analyze        | `src/core/analyze/`                                                               | call/tag matching, dependency closures, evaluation plans, import cleanup plans |
 | Resolve        | `src/core/resolve.ts`                                                             | host resolve binding + `SpecifierMatcher` for rule `match.from` identity       |
 | Eval           | `src/core/eval.ts`                                                                | `evalExtractedModule` → `Map<localName, value>`                                |
-| Serialize      | `src/core/serialize.ts`                                                           | `isJsonValue` / `serializeJson`                                                |
+| Serialize      | `src/core/serialize.ts`                                                           | `isPreevalValue` / `serializeValue`                                            |
 | Orchestrate    | `src/core/transform.ts`                                                           | `transformPreeval` + `TransformContext { warn, error, resolve? }`              |
 
 **Failure policy**: global `onFailure` defaults to `warn`; `ignore` preserves silently, `warn` preserves with diagnostics, and `error` aborts through `ctx.error`. Automatic rules may override the policy. Configuration errors always throw. `strict` was removed.
@@ -90,7 +90,7 @@ Typecheck is implicit via editor/tsdown (`tsc` is `noEmit`). Format/lint: **oxfm
   - direct named/default/import-alias calls/tags and static namespace properties only (`fn()`, `fn\`...\``, `ns.fn()`, `ns.fn\`...\``)
   - stable module deps only: import / const / function / class / enum
   - reject local bindings, `let`/`var`, reassignment, `this`/`arguments`/`super`, `new.target`, and `import.meta`
-  - synchronous JSON-superset results only; no sandbox or purity checking
+  - synchronous supported-domain results only; no sandbox or purity checking
   - no whole-module fallback when extraction cannot be proven
   - no following re-exports/barrels solely because resolve landed on the same package entry unless the import source itself resolves to the rule target
 
@@ -102,7 +102,7 @@ Typecheck is implicit via editor/tsdown (`tsc` is `noEmit`). Format/lint: **oxfm
 | `src/core/transform.ts` | Full pipeline + failure policy                                                 |
 | `src/core/analyze/`     | Marker/call detection, closure plans, substitute extraction, import cleanup    |
 | `src/core/eval.ts`      | Host-runtime evaluation, temp-file lifecycle, and loader-preserving extensions |
-| `src/core/serialize.ts` | JSON-superset whitelist                                                        |
+| `src/core/serialize.ts` | Supported value-domain whitelist                                               |
 | `src/types.ts`          | Public `Options`                                                               |
 | `package.json`          | exports map (`.`, `./vite`, `./rollup`, `./rolldown`, `./esbuild`, `./bun`)    |
 | `tsdown.config.ts`      | 6 entries; `fixedExtension: false` → `.js`/`.d.ts`                             |
@@ -133,7 +133,7 @@ Do not introduce CJS dual-package, webpack adapters, or sandboxed eval without a
 - **Command**: `bun run test` → `vitest run`.
 - **Import style**: tests hit `../src/core/*` source; no build required.
   - `test/analyze.test.ts` — unit, marker + closure extraction
-  - `test/serialize.test.ts` — `isJsonValue` / `serializeJson` accept/reject tables
+  - `test/serialize.test.ts` — `isPreevalValue` / `serializeValue` accept/reject tables
   - `test/eval.test.ts` — host-runtime evaluation, Bun-native TS path, and temp-file lifecycle
   - `test/transform.test.ts` — integration: real temp dirs, FS writes, dynamic imports; stub `TransformContext`
   - `test/index.test.ts` — option validation and marker/automatic filter selection

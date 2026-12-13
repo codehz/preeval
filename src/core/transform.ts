@@ -13,7 +13,7 @@ import {
 } from './analyze'
 import { evalExtractedModule } from './eval'
 import { collectModuleImportSources, createSpecifierMatcher, type ModuleResolve } from './resolve'
-import { serializeJson } from './serialize'
+import { serializeValue } from './serialize'
 
 export interface TransformContext {
   warn: (msg: string) => void
@@ -245,9 +245,9 @@ export async function transformPreeval(
 
     let staticText: string
     try {
-      staticText = serializeJson(values.get(resultTarget.name))
+      staticText = serializeValue(values.get(resultTarget.name))
     } catch (cause) {
-      const msg = `[preeval] ${file}:${target.line}:${target.column + 1} ${label} failed: result is not JSON-superset (${reasonOf(cause)})`
+      const msg = `[preeval] ${file}:${target.line}:${target.column + 1} ${label} failed: result is not a supported pre-evaluation value (${reasonOf(cause)})`
       reportFailure(policy, msg, ctx, cause)
       failedAutomatic.add(target)
       continue
@@ -311,9 +311,9 @@ export async function transformPreeval(
         }
         let text: string
         try {
-          text = serializeJson(values.get(target.name))
+          text = serializeValue(values.get(target.name))
         } catch (cause) {
-          const msg = `[preeval] ${file}: marked const "${target.name}" is not JSON-superset (${reasonOf(cause)})`
+          const msg = `[preeval] ${file}: marked const "${target.name}" is not a supported pre-evaluation value (${reasonOf(cause)})`
           reportFailure(globalPolicy, msg, ctx, cause)
           continue
         }

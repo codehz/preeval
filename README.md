@@ -40,7 +40,7 @@ Rules:
 - Must be the closest comment above the declaration; blank lines between the comment and the declaration are allowed, other comments are not.
 - The declaration must be a **module top-level** `const` with a single identifier declarator and an initializer. Function/block-local consts, destructuring targets, and multi-declarator declarations are ignored.
 - Export is optional: `export const x`, `const x; export { x }`, and non-exported `const x` are all valid targets.
-- The value must be JSON-superset (see [Value domain](#value-domain)).
+- The value must be in the supported value domain (see [Value domain](#value-domain)).
 
 ## Configure imported functions
 
@@ -70,7 +70,7 @@ export default defineConfig({
 
 `match` selects the original binding by **host-resolved module identity** and ESM export name. When the bundler exposes a resolver (Rollup/Vite/Rolldown `this.resolve`, esbuild `build.resolve`, Bun `Bun.resolveSync`), `match.from` is resolved against `root` (default `process.cwd()`) and each import source against the current file; equal resolved ids match even when the written specifiers differ (`./x` vs `../lib/x.js`, aliases, extension resolution). Without a host resolver, matching falls back to exact source-string equality. Matching is binding-aware and supports named imports, default imports, import aliases, and static namespace properties (`ns.fn()` / `ns['fn']()`, including the same forms as tagged-template tags). Direct calls and tagged templates are macro sites. Local aliases, re-exports/barrels, CommonJS `require`, dynamic imports, and computed property expressions are not followed.
 
-`evaluate` selects the build-time callee/tag and defaults to `match`. The evaluator receives the original call arguments or tagged-template inputs. It must return a JSON-superset payload, or a Promise/thenable resolving to one that is awaited during the build. The evaluator import exists only in the temporary evaluation module and is never emitted.
+`evaluate` selects the build-time callee/tag and defaults to `match`. The evaluator receives the original call arguments or tagged-template inputs. It must return a supported pre-evaluation value, or a Promise/thenable resolving to one that is awaited during the build. The evaluator import exists only in the temporary evaluation module and is never emitted.
 
 `materialize` is an optional hard runtime boundary. A successful site emits `materialize(<serialized payload>)`; the materializer receives exactly one argument, never the original arguments or template inputs. It is imported only by the final emitted module and is never loaded or executed during pre-evaluation. Its return value may be any runtime value, including `Map`, class instances, proxies, and registration handles.
 
@@ -164,19 +164,28 @@ Automatic targets run before marked bindings. A failed automatic target cannot b
 
 ## Value domain
 
-Marked values and automatic evaluator payloads must be JSON-superset values that round-trip through JSON without information loss:
+Marked values and automatic evaluator payloads must be supported pre-evaluation values. Successful results compile to JavaScript expressions that reconstruct the original type and value at runtime:
 
-- `null`, booleans, strings, finite numbers
-- plain objects (prototype `Object.prototype` or `null`) and arrays, without circular references
+- `null`, `undefined`, booleans, strings
+- numbers, including `NaN`, `±Infinity`, and `-0`
+- `bigint`
+- plain objects (prototype `Object.prototype` or `null`) and dense arrays
+- valid `Date`
+- `RegExp` with `lastIndex === 0`
+- `Map`, `Set`
+- `ArrayBuffer`, `DataView`
+- standard typed arrays: `Int8Array`, `Uint8Array`, `Uint8ClampedArray`, `Int16Array`, `Uint16Array`, `Int32Array`, `Uint32Array`, `Float32Array`, `Float64Array`, `BigInt64Array`, `BigUint64Array`
 
-Rejected evaluator payloads: `undefined`, `NaN`, `±Infinity`, `bigint`, functions, symbols, `Date`, `Map`, `Set`, class instances, and circular structures. A runtime materializer's return value is not serialized and is unrestricted.
+Object own properties must be enumerable string data properties. Symbol keys, accessors, and non-enumerable own properties are rejected so reconstruction cannot silently drop values. `__proto__` is emitted as a computed data key. Null-prototype objects keep a null prototype. Acyclic shared references are expanded by value; circular graphs are rejected.
+
+Rejected values include functions, symbols, class instances, invalid `Date`, `RegExp` with a non-zero `lastIndex`, sparse arrays, unknown object types, and circular structures. Output expressions rebuild builtins through `globalThis` constructors; the target runtime must provide those constructors. A runtime materializer still receives exactly one argument and may return any runtime value, including `Map`, class instances, proxies, and registration handles. Materializers can still consume ordinary JSON payloads when the evaluator returns JSON-compatible data.
 
 ## Requirements / caveats
 
 - Use it on the author-side publish build (tsup, Vite, Rollup, Rolldown, esbuild, Bun.build) — not in consumer apps.
 - Evaluation extracts the same-file lexical dependency closure: imports and stable module-level `const`, function, class, and enum declarations. Unrelated top-level statements and side-effect-only imports are not executed.
 - Calls, constructors, getters, imported-module initialization, and other side effects inside the extracted closure are allowed. Configuring a rule is an explicit trust decision; there is no purity analysis or sandbox.
-- Promise and thenable target results are awaited during the author-side build, in target order. The resolved result must still be a JSON-superset value, and a rejected result follows `onFailure`. Nested promises inside a resolved value are not awaited, and neither runtime materializer results nor ordinary application calls are awaited.
+- Promise and thenable target results are awaited during the author-side build, in target order. The resolved result must still be a supported pre-evaluation value, and a rejected result follows `onFailure`. Nested promises inside a resolved value are not awaited, and neither runtime materializer results nor ordinary application calls are awaited.
 - Imported modules load fully. There is no recursive project-graph trimming or persistent build cache. Rule `match` uses the host resolver when available (otherwise exact specifier strings). Evaluation still loads modules via adjacent temporary files and does not re-run the bundler graph.
 - Successful automatic replacements remove their original import specifier only when the binding has no remaining runtime references. Evaluator imports exist only in temporary modules. Materializer imports are emitted only for successful surviving materialized sites and are deduplicated by exact source/export reference.
 - Automatic calls use macro semantics and execute in expression/source order. Non-materialized successful results may feed later static evaluation; materialized results are runtime boundaries. A successful marked initializer takes precedence over nested non-materialized automatic edits.
@@ -193,4 +202,4 @@ Rejected evaluator payloads: `undefined`, `NaN`, `±Infinity`, `bigint`, functio
 
 1. **Analyze** — Babel finds configured direct import calls, tagged templates, and marked top-level constants, verifies binding identity (host-resolved `match.from` when possible), and builds stable same-file dependency closures.
 2. **Extract + evaluate** — automatic sites execute children-first with `evaluate ?? match`; marked bindings then evaluate against successful non-runtime intermediate constants. Temporary ESM files are written next to the source, dynamically imported, and removed in `finally`.
-3. **Serialize + emit** — evaluator payloads become literals. Rules with `materialize` emit a hygienic runtime import and `materialize(<literal>)`; other successes emit the literal directly. MagicString applies one non-overlapping final edit set and removes dead matched import bindings.
+3. **Serialize + emit** — evaluator payloads become JavaScript expressions that reconstruct supported values. Rules with `materialize` emit a hygienic runtime import and `materialize(<expression>)`; other successes emit the expression directly. MagicString applies one non-overlapping final edit set and removes dead matched import bindings.

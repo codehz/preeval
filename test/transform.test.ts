@@ -109,11 +109,52 @@ export const answer = base + 2
     expect(warns).toEqual([])
   })
 
-  it('warn policy: non-JSON value warns and skips the binding', async () => {
+  it('replaces a marked Map of bigint to Date and preserves runtime types', async () => {
     const dir = tmpDir()
     const entry = join(dir, 'entry.js')
     const code = `// @preeval
-export const bad = new Date(0)
+export const value = new Map([[1n, new Date(0)]])
+`
+    writeFileSync(entry, code)
+    const { ctx, warns } = makeCtx()
+
+    const res = await transformPreeval(code, entry, {}, ctx)
+
+    expect(res).not.toBeNull()
+    expect(warns).toEqual([])
+    const output = join(dir, 'output.mjs')
+    writeFileSync(output, res!.code)
+    // Dynamic import executes the generated module to assert reconstructed types.
+    const evaluated = await import(`${output}?case=marked-map-date`)
+    expect(evaluated.value).toBeInstanceOf(Map)
+    expect([...evaluated.value.keys()]).toEqual([1n])
+    const date = evaluated.value.get(1n)
+    expect(date).toBeInstanceOf(Date)
+    expect(date.getTime()).toBe(0)
+  })
+
+  it('replaces void 0 with undefined', async () => {
+    const dir = tmpDir()
+    const entry = join(dir, 'entry.js')
+    const code = `// @preeval
+export const nothing = void 0
+`
+    writeFileSync(entry, code)
+    const { ctx, warns } = makeCtx()
+
+    const res = await transformPreeval(code, entry, {}, ctx)
+
+    expect(res).not.toBeNull()
+    expect(res!.code).toContain('export const nothing = undefined')
+    expect(res!.code).not.toContain('void 0')
+    expect(warns).toEqual([])
+  })
+
+  it('warn policy: unsupported value warns and skips the binding', async () => {
+    const dir = tmpDir()
+    const entry = join(dir, 'entry.js')
+    const code = `// @preeval
+export const bad = () => 1
 `
     writeFileSync(entry, code)
     const { ctx, warns } = makeCtx()
@@ -122,7 +163,7 @@ export const bad = new Date(0)
 
     expect(res).toBeNull()
     expect(warns).toHaveLength(1)
-    expect(warns[0]).toMatch(/not JSON-superset/)
+    expect(warns[0]).toMatch(/not a supported pre-evaluation value/)
   })
 
   it('warn policy: skips the failing binding but keeps replacing others', async () => {
@@ -131,7 +172,7 @@ export const bad = new Date(0)
     const code = `// @preeval
 export const good = 1 + 1
 // @preeval
-export const bad = undefined
+export const bad = () => 1
 `
     writeFileSync(entry, code)
     const { ctx, warns } = makeCtx()
@@ -140,22 +181,22 @@ export const bad = undefined
 
     expect(res).not.toBeNull()
     expect(res!.code).toContain('export const good = 2')
-    expect(res!.code).toContain('export const bad = undefined')
+    expect(res!.code).toContain('export const bad = () => 1')
     expect(warns).toHaveLength(1)
-    expect(warns[0]).toMatch(/not JSON-superset/)
+    expect(warns[0]).toMatch(/not a supported pre-evaluation value/)
   })
 
-  it('error policy: non-JSON value errors and throws', async () => {
+  it('error policy: unsupported value errors and throws', async () => {
     const dir = tmpDir()
     const entry = join(dir, 'entry.js')
     const code = `// @preeval
-export const bad = new Date(0)
+export const bad = () => 1
 `
     writeFileSync(entry, code)
     const { ctx, warns } = makeCtx()
 
     await expect(transformPreeval(code, entry, { onFailure: 'error' }, ctx)).rejects.toThrow(
-      /not JSON-superset/,
+      /not a supported pre-evaluation value/,
     )
     expect(warns).toHaveLength(1)
     expect(warns[0]).toMatch(/^ERR:/)
@@ -802,7 +843,7 @@ export const output = compile('ok')
       ctx,
     )
 
-    expect(res!.code).toContain('export const output = {"value":"ok"}')
+    expect(res!.code).toContain('export const output = {["value"]:"ok"}')
     expect(res!.code).not.toContain('runtime.js')
     expect(res!.code).not.toContain('pure.js')
     expect(warns).toEqual([])
@@ -831,11 +872,44 @@ export const output = named()
     expect(warns).toEqual([])
   })
 
+  it('replaces an automatic evaluator Map of bigint to Date and preserves runtime types', async () => {
+    const dir = tmpDir()
+    writeFileSync(
+      join(dir, 'helper.js'),
+      `export const named = () => new Map([[1n, new Date(0)]])\n`,
+    )
+    const entry = join(dir, 'entry.js')
+    const code = `import { named } from './helper.js'
+export const value = named()
+`
+    writeFileSync(entry, code)
+    const { ctx, warns } = makeCtx()
+
+    const res = await transformPreeval(
+      code,
+      entry,
+      { rules: [{ match: { from: './helper.js', import: 'named' } }] },
+      ctx,
+    )
+
+    expect(res).not.toBeNull()
+    expect(warns).toEqual([])
+    const output = join(dir, 'output.mjs')
+    writeFileSync(output, res!.code)
+    // Dynamic import executes the generated module to assert reconstructed types.
+    const evaluated = await import(`${output}?case=automatic-map-date`)
+    expect(evaluated.value).toBeInstanceOf(Map)
+    expect([...evaluated.value.keys()]).toEqual([1n])
+    const date = evaluated.value.get(1n)
+    expect(date).toBeInstanceOf(Date)
+    expect(date.getTime()).toBe(0)
+  })
+
   it('isolates call and serialization failures', async () => {
     const dir = tmpDir()
     writeFileSync(
       join(dir, 'helper.js'),
-      `export const good = () => 42\nexport const boom = () => { throw new Error('boom') }\nexport const bad = () => undefined\n`,
+      `export const good = () => 42\nexport const boom = () => { throw new Error('boom') }\nexport const bad = () => () => 1\n`,
     )
     const entry = join(dir, 'entry.js')
     const code = `import { good, boom, bad } from './helper.js'
@@ -861,7 +935,7 @@ export const values = [good(), boom(), bad()]
     expect(res!.code).not.toMatch(/import \{[^}]*good/)
     expect(warns).toHaveLength(2)
     expect(warns[0]).toContain('boom')
-    expect(warns[1]).toContain('not JSON-superset')
+    expect(warns[1]).toContain('not a supported pre-evaluation value')
   })
 
   it('applies global and per-rule failure policies', async () => {
@@ -1036,10 +1110,10 @@ export const direct = outer(inner([['a', 1]]))
 
     expect((globalThis as Record<string, unknown>).__preevalMaterializerLoaded).toBeUndefined()
     expect(res!.code.match(/from "\.\/materialize\.js"/g)).toHaveLength(1)
-    expect(res!.code).toContain('const transitive = __preeval_materialize({"entries":[["b",2]]})')
+    expect(res!.code).toContain('const transitive = __preeval_materialize({["entries"]:[["b",2]]})')
     expect(res!.code).toContain('export const via = outer(transitive)')
     expect(res!.code).toContain(
-      'export const direct = outer(__preeval_materialize({"entries":[["a",1]]}))',
+      'export const direct = outer(__preeval_materialize({["entries"]:[["a",1]]}))',
     )
     expect(res!.code).toContain('export const blocked = sizeOf(transitive)')
     expect(res!.code).toContain('export const unrelated = 42')
@@ -1292,7 +1366,7 @@ export const output = tag\`ok-\${'x'}\`
       ctx,
     )
 
-    expect(res!.code).toContain('export const output = {"text":"ok-x"}')
+    expect(res!.code).toContain('export const output = {["text"]:"ok-x"}')
     expect(res!.code).not.toContain('runtime.js')
     expect(res!.code).not.toContain('pure.js')
     expect(warns).toEqual([])
@@ -1338,7 +1412,7 @@ export const output = tag\`key-\${2}\`
       'import { revive as __preeval_materialize } from "./materialize.js";',
     )
     expect(res!.code).toContain(
-      'export const output = __preeval_materialize({"entries":[["key-",2]]})',
+      'export const output = __preeval_materialize({["entries"]:[["key-",2]]})',
     )
     expect(res!.code).not.toContain('runtime.js')
     expect(warns).toEqual([])
@@ -1453,7 +1527,7 @@ export const value = named(21)
     )
 
     expect(res).not.toBeNull()
-    expect(res!.code).toContain('export const value = {"doubled":42}')
+    expect(res!.code).toContain('export const value = {["doubled"]:42}')
     expect(res!.code).not.toContain("from './helper.js'")
     expect(warns).toEqual([])
   })

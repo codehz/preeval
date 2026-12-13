@@ -70,7 +70,7 @@ export async function evalExtractedModule(
  * Promise and thenable results are awaited during the author-side build, in
  * target order, so evaluation order and rejection timing stay deterministic.
  * Nested promises inside a resolved value are not awaited and remain outside
- * the JSON-superset domain. A rejected result propagates to the caller.
+ * the supported pre-evaluation value domain. A rejected result propagates to the caller.
  */
 export async function readTargetValues(
   ns: Record<string, unknown>,
