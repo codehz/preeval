@@ -131,8 +131,9 @@ function check(value: unknown, stack: WeakSet<object>): boolean {
     const ctor = typedArrayCtor(value)
     if (ctor !== undefined) {
       const keys = Object.keys(value)
-      if (keys.length !== value.length) return false
-      for (let i = 0; i < value.length; i++) {
+      const arrayLike = value as ArrayLike<unknown>
+      if (keys.length !== arrayLike.length) return false
+      for (let i = 0; i < arrayLike.length; i++) {
         if (keys[i] !== String(i)) return false
       }
       return true
@@ -167,10 +168,9 @@ function serializeBytes(bytes: Uint8Array): string {
 function serialize(value: unknown): string {
   if (value === null) return 'null'
   if (value === undefined) return 'undefined'
-  const t = typeof value
-  if (t === 'boolean' || t === 'string') return JSON.stringify(value)
-  if (t === 'number') return serializeNumber(value)
-  if (t === 'bigint') return `${value}n`
+  if (typeof value === 'boolean' || typeof value === 'string') return JSON.stringify(value)
+  if (typeof value === 'number') return serializeNumber(value)
+  if (typeof value === 'bigint') return `${value}n`
 
   if (Array.isArray(value)) {
     const parts: string[] = []

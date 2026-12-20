@@ -1,4 +1,10 @@
-import { createUnplugin, type TransformResult, type UnpluginFactory } from 'unplugin'
+import {
+  createUnplugin,
+  type TransformResult,
+  type UnpluginBuildContext,
+  type UnpluginContext,
+  type UnpluginFactory,
+} from 'unplugin'
 import type { FailurePolicy, ImportedFunctionRef, Options } from './types'
 import { transformPreeval } from './core/transform'
 import { bindHostResolve, type HostResolveContext } from './core/resolve'
@@ -94,7 +100,7 @@ function validateOptions(options: Options): void {
   }
 }
 
-export const unpluginFactory: UnpluginFactory<Options | undefined> = (options = {}) => {
+export const unpluginFactory: UnpluginFactory<Options | undefined> = (options: Options = {}) => {
   validateOptions(options)
   return {
     name: '@codehz/preeval',
@@ -107,7 +113,11 @@ export const unpluginFactory: UnpluginFactory<Options | undefined> = (options = 
         },
         ...(options.rules?.length ? {} : { code: { include: MARKER } }),
       },
-      async handler(code, id): Promise<TransformResult> {
+      async handler(
+        this: UnpluginBuildContext & UnpluginContext,
+        code,
+        id,
+      ): Promise<TransformResult> {
         const hostCtx: HostResolveContext = {
           resolve:
             'resolve' in this && typeof this.resolve === 'function'

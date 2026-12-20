@@ -52,7 +52,7 @@ src/           # library source (edit here)
   index.ts     # unplugin factory + default export
   vite|rollup|rolldown|esbuild|bun.ts
 test/          # vitest; imports ../src/core/* directly (no dist)
-dist/          # tsdown output (gitignored)
+dist/          # bun build output (gitignored)
 ```
 
 No `docs/`, `scripts/`, or CI configs.
@@ -63,16 +63,17 @@ Prefer **Bun** as package manager and script runner.
 
 ```bash
 bun install
-bun run build          # tsdown → dist/*.js + *.d.ts
+bun run build          # bun build → dist/*.js + *.d.ts
+bun run check          # bun check
 bun run test           # vitest run
-bun run fmt            # oxfmt write
-bun run fmt:check      # oxfmt --check
-bun run lint           # oxlint
-bun run lint:fix      # oxlint --fix
+bun run fmt            # bun fmt
+bun run fmt:check      # bun fmt --check
+bun run lint           # bun lint
+bun run lint:fix       # bun lint --fix
 bun run prepublishOnly # build (hooks before publish)
 ```
 
-Typecheck is implicit via editor/tsdown (`tsc` is `noEmit`). Format/lint: **oxfmt** + **oxlint** (`.oxfmtrc.json`, `.oxlintrc.json`).
+Typecheck: **bun check** (`tsconfig.json` is `noEmit`). Format/lint: **bun fmt** + **bun lint** (configured in `bunfig.toml`).
 
 ## Code Conventions & Common Patterns
 
@@ -96,19 +97,18 @@ Typecheck is implicit via editor/tsdown (`tsc` is `noEmit`). Format/lint: **oxfm
 
 ## Important Files
 
-| File                    | Why it matters                                                                 |
-| ----------------------- | ------------------------------------------------------------------------------ |
-| `src/index.ts`          | Public unplugin factory, filters, transform hook                               |
-| `src/core/transform.ts` | Full pipeline + failure policy                                                 |
-| `src/core/analyze/`     | Marker/call detection, closure plans, substitute extraction, import cleanup    |
-| `src/core/eval.ts`      | Host-runtime evaluation, temp-file lifecycle, and loader-preserving extensions |
-| `src/core/serialize.ts` | Supported value-domain whitelist                                               |
-| `src/types.ts`          | Public `Options`                                                               |
-| `package.json`          | exports map (`.`, `./vite`, `./rollup`, `./rolldown`, `./esbuild`, `./bun`)    |
-| `tsdown.config.ts`      | 6 entries; `fixedExtension: false` → `.js`/`.d.ts`                             |
-| `.oxfmtrc.json`         | oxfmt: single quotes, no semis, width 100                                      |
-| `.oxlintrc.json`        | oxlint: correctness/suspicious + TS/import/node/vitest                         |
-| `README.md`             | User-facing rules, options, value domain                                       |
+| File                    | Why it matters                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `src/index.ts`          | Public unplugin factory, filters, transform hook                                           |
+| `src/core/transform.ts` | Full pipeline + failure policy                                                             |
+| `src/core/analyze/`     | Marker/call detection, closure plans, substitute extraction, import cleanup                |
+| `src/core/eval.ts`      | Host-runtime evaluation, temp-file lifecycle, and loader-preserving extensions             |
+| `src/core/serialize.ts` | Supported value-domain whitelist                                                           |
+| `src/types.ts`          | Public `Options`                                                                           |
+| `package.json`          | exports map (`.`, `./vite`, `./rollup`, `./rolldown`, `./esbuild`, `./bun`)                |
+| `build.ts`              | `Bun.build`: 6 entries, splitting, external packages, `dts` → `.js`/`.d.ts`                |
+| `bunfig.toml`           | bun fmt (single quotes, no semis, width 100) + bun lint (correctness/suspicious/overrides) |
+| `README.md`             | User-facing rules, options, value domain                                                   |
 
 ## Runtime/Tooling Preferences
 
@@ -117,10 +117,11 @@ Typecheck is implicit via editor/tsdown (`tsc` is `noEmit`). Format/lint: **oxfm
 | Package manager / lockfile | **Bun** (`bun.lock`)                                                                      |
 | Dev runtime types          | `@types/bun`                                                                              |
 | Publish engines            | Node `^20.19.0 \|\| >=22.12.0`                                                            |
-| Build                      | **tsdown** (rolldown-based); ESM only, no CJS                                             |
-| Format                     | **oxfmt** (`bun run fmt` / `fmt:check`)                                                   |
-| Lint                       | **oxlint** (`bun run lint` / `lint:fix`)                                                  |
-| DTS                        | `resolver: 'tsc'`, `deps.dts.neverBundle: true`, `skipLibCheck`                           |
+| Build                      | **bun build** (`build.ts`); ESM only, external deps, shared chunks                        |
+| Typecheck                  | **bun check** (`bun run check`)                                                           |
+| Format                     | **bun fmt** (`bun run fmt` / `fmt:check`)                                                 |
+| Lint                       | **bun lint** (`bun run lint` / `lint:fix`)                                                |
+| DTS                        | **bun build** `dts: true`                                                                 |
 | Plugin framework           | **unplugin** v3                                                                           |
 | Parsing / rewrite          | `@babel/parser` + `@babel/traverse` + `@babel/generator` + `@babel/types`, `magic-string` |
 | Node TypeScript loader     | User-configured host loader such as `tsx`; no internal transpiler                         |

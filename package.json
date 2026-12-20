@@ -50,12 +50,13 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "tsdown",
+    "build": "bun run build.ts",
+    "check": "bun check",
     "test": "vitest run",
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check",
-    "lint": "oxlint",
-    "lint:fix": "oxlint --fix",
+    "fmt": "bun fmt",
+    "fmt:check": "bun fmt --check",
+    "lint": "bun lint",
+    "lint:fix": "bun lint --fix",
     "prepublishOnly": "bun run build"
   },
   "dependencies": {
@@ -71,10 +72,7 @@
     "@types/babel__traverse": "^7.28.0",
     "@types/bun": "latest",
     "esbuild": "^0.25.12",
-    "oxfmt": "^0.62.0",
-    "oxlint": "^1.97.0",
     "rolldown": "^1.5.0",
-    "tsdown": "^0.22.14",
     "vitest": "^4.1.12"
   },
   "engines": {

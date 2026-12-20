@@ -1,0 +1,33 @@
+[fmt]
+printWidth = 100
+semi = false
+singleQuote = true
+trailingComma = "all"
+ignorePatterns = ["dist/**", "*.tgz", "coverage/**"]
+
+[lint]
+ignorePatterns = ["dist/**", "node_modules/**", "coverage/**", "*.tgz"]
+
+[lint.categories]
+correctness = "error"
+suspicious = "warn"
+
+[lint.rules]
+# Match tsconfig: unused locals/params intentionally allowed.
+"no-unused-vars" = "off"
+"@typescript-eslint/no-unused-vars" = "off"
+# Synthetic runtime bindings use `__preeval*`.
+"no-underscore-dangle" = "off"
+# Local helpers next to the logic they support are fine.
+"unicorn/consistent-function-scoping" = "off"
+# Filename style is not enforced in this package.
+"unicorn/filename-case" = "off"
+# Empty-class fixtures appear in serialize tests.
+"@typescript-eslint/no-extraneous-class" = "off"
+# Deliberate narrowing assertions follow runtime prototype checks.
+"@typescript-eslint/no-unsafe-type-assertion" = "off"
+"@typescript-eslint/no-unnecessary-type-assertion" = "off"
+
+[[lint.overrides]]
+files = ["test/**/*.{ts,tsx,js,jsx}"]
+rules = { "vitest/expect-expect" = "error", "vitest/no-disabled-tests" = "warn", "@typescript-eslint/no-implied-eval" = "off" }

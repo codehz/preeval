@@ -9,6 +9,7 @@ import {
   findMarkedPreevalTargets,
   planAutomaticImportCleanup,
   type AutomaticCallTarget,
+  type EvaluationPlan,
   type SourceRange,
 } from './analyze'
 import { evalExtractedModule } from './eval'
