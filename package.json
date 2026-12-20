@@ -51,12 +51,6 @@
   },
   "scripts": {
     "build": "bun run build.ts",
-    "check": "bun check",
-    "test": "bun test",
-    "fmt": "bun fmt",
-    "fmt:check": "bun fmt --check",
-    "lint": "bun lint",
-    "lint:fix": "bun lint --fix",
     "prepublishOnly": "bun run build"
   },
   "dependencies": {

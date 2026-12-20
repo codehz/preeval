@@ -64,13 +64,10 @@ Prefer **Bun** as package manager and script runner.
 ```bash
 bun install
 bun run build          # bun build → dist/*.js + *.d.ts
-bun run check          # bun check
-bun run test           # bun test
-bun run fmt            # bun fmt
-bun run fmt:check      # bun fmt --check
-bun run lint           # bun lint
-bun run lint:fix       # bun lint --fix
-bun run prepublishOnly # build (hooks before publish)
+bun check              # typecheck
+bun test               # tests
+bun fmt                # format
+bun lint               # lint
 ```
 
 Typecheck: **bun check** (`tsconfig.json` is `noEmit`). Format/lint: **bun fmt** + **bun lint** (configured in `bunfig.toml`).
@@ -118,9 +115,9 @@ Typecheck: **bun check** (`tsconfig.json` is `noEmit`). Format/lint: **bun fmt**
 | Dev runtime types          | `@types/bun`                                                                              |
 | Publish engines            | Node `^22.18.0 \|\| >=24.11.0`                                                            |
 | Build                      | **bun build** (`build.ts`); ESM only, external deps, shared chunks                        |
-| Typecheck                  | **bun check** (`bun run check`)                                                           |
-| Format                     | **bun fmt** (`bun run fmt` / `fmt:check`)                                                 |
-| Lint                       | **bun lint** (`bun run lint` / `lint:fix`)                                                |
+| Typecheck                  | **bun check**                                                                             |
+| Format                     | **bun fmt** (`bun fmt --check` for CI)                                                    |
+| Lint                       | **bun lint** (`bun lint --fix` to autofix)                                                |
 | DTS                        | **bun build** `dts: true`                                                                 |
 | Plugin framework           | **unplugin** v3                                                                           |
 | Parsing / rewrite          | `@babel/parser` + `@babel/traverse` + `@babel/generator` + `@babel/types`, `magic-string` |
@@ -131,7 +128,7 @@ Do not introduce CJS dual-package, webpack adapters, or sandboxed eval without a
 ## Testing & QA
 
 - **Framework**: Bun test, zero config (`test/*.test.ts` auto-discovered).
-- **Command**: `bun run test` → `bun test`.
+- **Command**: `bun test`.
 - **Import style**: tests hit `../src/core/*` source; no build required.
   - `test/analyze.test.ts` — unit, marker + closure extraction
   - `test/serialize.test.ts` — `isPreevalValue` / `serializeValue` accept/reject tables
