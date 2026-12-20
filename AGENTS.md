@@ -51,7 +51,7 @@ src/           # library source (edit here)
     resolve.ts / eval.ts / serialize.ts / transform.ts
   index.ts     # unplugin factory + default export
   vite|rollup|rolldown|esbuild|bun.ts
-test/          # vitest; imports ../src/core/* directly (no dist)
+test/          # bun test; imports ../src/core/* directly (no dist)
 dist/          # bun build output (gitignored)
 ```
 
@@ -65,7 +65,7 @@ Prefer **Bun** as package manager and script runner.
 bun install
 bun run build          # bun build → dist/*.js + *.d.ts
 bun run check          # bun check
-bun run test           # vitest run
+bun run test           # bun test
 bun run fmt            # bun fmt
 bun run fmt:check      # bun fmt --check
 bun run lint           # bun lint
@@ -130,8 +130,8 @@ Do not introduce CJS dual-package, webpack adapters, or sandboxed eval without a
 
 ## Testing & QA
 
-- **Framework**: Vitest 4, zero config (`test/*.test.ts` auto-discovered).
-- **Command**: `bun run test` → `vitest run`.
+- **Framework**: Bun test, zero config (`test/*.test.ts` auto-discovered).
+- **Command**: `bun run test` → `bun test`.
 - **Import style**: tests hit `../src/core/*` source; no build required.
   - `test/analyze.test.ts` — unit, marker + closure extraction
   - `test/serialize.test.ts` — `isPreevalValue` / `serializeValue` accept/reject tables

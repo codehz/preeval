@@ -30,4 +30,4 @@ suspicious = "warn"
 
 [[lint.overrides]]
 files = ["test/**/*.{ts,tsx,js,jsx}"]
-rules = { "vitest/expect-expect" = "error", "vitest/no-disabled-tests" = "warn", "@typescript-eslint/no-implied-eval" = "off" }
+rules = { "@typescript-eslint/no-implied-eval" = "off" }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { isPreevalValue, serializeValue } from '../src/core/serialize'
 
 function revive(expr: string): unknown {

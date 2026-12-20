@@ -52,7 +52,7 @@
   "scripts": {
     "build": "bun run build.ts",
     "check": "bun check",
-    "test": "vitest run",
+    "test": "bun test",
     "fmt": "bun fmt",
     "fmt:check": "bun fmt --check",
     "lint": "bun lint",
@@ -70,8 +70,7 @@
   "devDependencies": {
     "@types/bun": "^1.5.0",
     "esbuild": "^0.28.2",
-    "rolldown": "^1.5.1",
-    "vitest": "^5.1.2"
+    "rolldown": "^1.5.1"
   },
   "engines": {
     "node": "^22.18.0 || >=24.11.0"

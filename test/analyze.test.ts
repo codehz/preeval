@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { analyzePreevalModule, findAutomaticPreevalCalls } from '../src/core/analyze'
 import { createSpecifierMatcher } from '../src/core/resolve'
 

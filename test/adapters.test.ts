@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { build as esbuildBuild } from 'esbuild'
 import { build as rolldownBuild } from 'rolldown'
 import createEsbuildPreeval from '../src/esbuild'
