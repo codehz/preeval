@@ -60,22 +60,20 @@
     "prepublishOnly": "bun run build"
   },
   "dependencies": {
-    "@babel/generator": "^7.29.19",
-    "@babel/parser": "^7.29.19",
-    "@babel/traverse": "^7.29.18",
-    "@babel/types": "^7.29.18",
-    "magic-string": "^0.30.21",
-    "unplugin": "^3.7.0"
+    "@babel/generator": "^8.1.9",
+    "@babel/parser": "^8.1.9",
+    "@babel/traverse": "^8.1.8",
+    "@babel/types": "^8.1.8",
+    "magic-string": "^1.5.1",
+    "unplugin": "^3.8.0"
   },
   "devDependencies": {
-    "@types/babel__generator": "^7.27.1",
-    "@types/babel__traverse": "^7.28.0",
-    "@types/bun": "latest",
-    "esbuild": "^0.25.12",
-    "rolldown": "^1.5.0",
-    "vitest": "^4.1.12"
+    "@types/bun": "^1.5.0",
+    "esbuild": "^0.28.2",
+    "rolldown": "^1.5.1",
+    "vitest": "^5.1.2"
   },
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": "^22.18.0 || >=24.11.0"
   }
 }

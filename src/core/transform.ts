@@ -1,4 +1,4 @@
-import MagicString from 'magic-string'
+import { MagicString } from 'magic-string'
 import * as t from '@babel/types'
 import type { FailurePolicy, ImportedFunctionRef, Options } from '../types'
 import {

@@ -146,7 +146,8 @@ export function isPureTypeNode(node: t.Node): boolean {
     case 'TSTypeOperator':
     case 'TSTypePredicate':
     case 'TSTypeQuery':
-    case 'TSExpressionWithTypeArguments':
+    case 'TSClassImplements':
+    case 'TSInterfaceHeritage':
       return true
     default:
       return false

@@ -232,33 +232,35 @@ export function analyzeAutomaticPreevalCall(
   const programScope = programPath.scope
   const localDecls = indexLocalDecls(programPath)
   const specifierMatcher = options?.specifierMatcher ?? EXACT_SPECIFIER_MATCHER
-  let targetPath: NodePath<t.CallExpression | t.TaggedTemplateExpression> | null = null
-  let matched: MatchedImportedCall | null = null
+  const found: {
+    target?: NodePath<t.CallExpression | t.TaggedTemplateExpression>
+    matched?: MatchedImportedCall
+  } = {}
 
   programPath.traverse({
     CallExpression(path) {
       if (path.node.start !== targetStart) return
       const candidate = matchImportedCallee(path.node.callee, path.scope, [rule], specifierMatcher)
       if (candidate == null) return
-      targetPath = path
-      matched = candidate
+      found.target = path
+      found.matched = candidate
       path.stop()
     },
     TaggedTemplateExpression(path) {
       if (path.node.start !== targetStart) return
       const candidate = matchImportedCallee(path.node.tag, path.scope, [rule], specifierMatcher)
       if (candidate == null) return
-      targetPath = path
-      matched = candidate
+      found.target = path
+      found.matched = candidate
       path.stop()
     },
   })
-  if (targetPath == null || matched == null) {
+  const expressionPath = found.target
+  const matched = found.matched
+  if (expressionPath == null || matched == null) {
     throw new Error(`preeval: configured imported call was not found at offset ${targetStart}`)
   }
 
-  // Re-bind after traverse so control-flow narrowing survives the mutation above.
-  const expressionPath: NodePath<t.CallExpression | t.TaggedTemplateExpression> = targetPath
   const callMatch: MatchedImportedCall = matched
   const roots = new Set<string>()
   for (const payloadPath of automaticExpressionPayloadPaths(expressionPath)) {

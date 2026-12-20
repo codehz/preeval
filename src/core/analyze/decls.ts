@@ -251,7 +251,7 @@ export function assertNoImportMeta(root: NodePath): void {
 }
 
 export function writtenProgramNames(
-  node: t.LVal | t.Expression | t.OptionalMemberExpression,
+  node: t.PatternLike | t.Expression,
   programScope: Scope,
   localDecls: Map<string, LocalDecl>,
 ): string[] {
